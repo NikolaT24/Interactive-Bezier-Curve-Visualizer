@@ -11,3 +11,7 @@ Start with the four-point example. Drag a cyan control point, then move **t** fr
 ## How the drawing works
 
 For each adjacent pair of points A and B, de Casteljau’s algorithm constructs A + t(B − A). Repeating this step reduces n points to one in n(n − 1)/2 interpolations. The green line connects 101 samples, including both endpoints. The editor allows up to 32 control points to keep dragging responsive.
+
+## Tests
+
+Run `node --test bezier.test.mjs` from the repository root with Node.js 20 or later. The tests run the page’s own script with a simulated canvas and check the cubic, pointer coordinates, drag cancellation and empty-state controls.
