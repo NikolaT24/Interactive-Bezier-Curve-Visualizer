@@ -268,8 +268,8 @@
       pointsChanged();
     }
 
-    function position(event) {
-      const rect = canvas.getBoundingClientRect();
+    function position(event, rect = canvas.getBoundingClientRect()) {
+      if (!(rect.width > 0 && rect.height > 0)) return null;
       return {
         x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * canvas.width,
         y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) * canvas.height,
@@ -278,8 +278,10 @@
 
     canvas.addEventListener("pointerdown", event => {
       if (drag || !event.isPrimary || event.button !== 0) return;
-      const cursor = position(event);
-      const scale = canvas.width / canvas.getBoundingClientRect().width;
+      const rect = canvas.getBoundingClientRect();
+      const cursor = position(event, rect);
+      if (!cursor) return;
+      const scale = canvas.width / rect.width;
       let distance = (event.pointerType === "touch" ? 18 : 10) * scale;
       let hit = null;
       for (const point of points) {
@@ -295,17 +297,29 @@
         points.push(hit);
         pointsChanged();
       }
-      drag = { id: event.pointerId, point: hit };
+      drag = { id: event.pointerId, point: hit, x: event.clientX, y: event.clientY, moved: false };
       canvas.setPointerCapture(event.pointerId);
     });
 
-    canvas.addEventListener("pointermove", event => {
+    function movePoint(event) {
       if (drag?.id !== event.pointerId) return;
-      Object.assign(drag.point, position(event));
+      // Tapping near a point selects it without snapping it to the fingertip.
+      if (!drag.moved && event.clientX === drag.x && event.clientY === drag.y) return;
+      const cursor = position(event);
+      if (!cursor) return;
+      drag.moved = true;
+      Object.assign(drag.point, cursor);
       render();
-    });
+    }
 
-    for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    canvas.addEventListener("pointermove", movePoint);
+    canvas.addEventListener("pointerup", event => {
+      if (drag?.id !== event.pointerId) return;
+      // A fast release may arrive before the last move has been dispatched.
+      movePoint(event);
+      drag = null;
+    });
+    for (const name of ["pointercancel", "lostpointercapture"]) {
       canvas.addEventListener(name, event => {
         if (drag?.id === event.pointerId) drag = null;
       });

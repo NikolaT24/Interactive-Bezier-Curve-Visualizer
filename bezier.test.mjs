@@ -70,3 +70,34 @@ test("clear, add, remove and restore work even with an empty canvas", () => {
   controls.example.click();
   assert.equal(points.length, 4);
 });
+
+test("the release point wins even when the last pointer move is coalesced", () => {
+  const { points, pointer } = editor();
+  pointer("pointerdown", 86, 380);
+  pointer("pointerup", 86, 380);
+  assert.deepEqual({ ...points[0] }, { x: 80, y: 380 }, "a tap must not move a nearby point");
+  pointer("pointerdown", 80, 380);
+  pointer("pointerup", 320, 175);
+  assert.deepEqual({ ...points[0] }, { x: 320, y: 175 });
+  pointer("pointerdown", 320, 175);
+  pointer("pointermove", 470, 195);
+  pointer("pointerup", 810, -10);
+  assert.deepEqual({ ...points[0] }, { x: 800, y: 0 }, "clamp an outside release");
+});
+
+test("zero-sized canvas events leave the editor intact and release the pointer", () => {
+  const { points, pointer, canvas } = editor();
+  const bounds = canvas.getBoundingClientRect;
+  pointer("pointerdown", 80, 380);
+  canvas.getBoundingClientRect = () => ({ left: 10, top: 15, width: 0, height: 0 });
+  pointer("pointermove", 0, 0);
+  pointer("pointerup", 0, 0);
+  pointer("pointerdown", 0, 0);
+  assert.deepEqual({ ...points[0] }, { x: 80, y: 380 });
+  assert.equal(points.length, 4);
+  canvas.getBoundingClientRect = bounds;
+  pointer("pointerdown", 80, 380, 2);
+  pointer("pointermove", 100, 200, 2);
+  pointer("pointerup", 100, 200, 2);
+  assert.deepEqual({ ...points[0] }, { x: 100, y: 200 });
+});
