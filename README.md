@@ -14,13 +14,13 @@ Click or tap empty space to add a point, up to 32. **Remove last** and right-cli
 
 ## Check the calculation
 
-For each adjacent pair $A, B$, the editor computes $A + t(B - A)$. Starting with $n$ control points, one evaluation takes $n(n-1)/2$ interpolations for $0 < t < 1$. The green curve joins 101 samples, including both endpoints.
+For each adjacent pair of points **A** and **B**, the editor computes **A + t(B − A)**. With **n** control points and **0 < t < 1**, one evaluation takes **n(n − 1)/2** interpolations. The green curve joins 101 samples, including both endpoints.
 
-For the built-in cubic, the three midpoint steps give this result in the canvas’s 800 × 500 coordinate system.
+At **t = 0.5**, three rounds of averaging give the two inner control points three times the weight of the endpoints.
 
-$$
-B(0.5) = \frac{P_0 + 3P_1 + 3P_2 + P_3}{8} = (388.75, 140)
-$$
+> **B(0.5) = (P₀ + 3P₁ + 3P₂ + P₃) / 8**
+
+For the built-in cubic, this puts the yellow point at **(388.75, 140)** on the 800 × 500 canvas.
 
 ## Tests
 
