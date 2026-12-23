@@ -101,3 +101,19 @@ test("zero-sized canvas events leave the editor intact and release the pointer",
   pointer("pointerup", 100, 200, 2);
   assert.deepEqual({ ...points[0] }, { x: 100, y: 200 });
 });
+
+test("an off-center drag preserves the grab offset, including on release", () => {
+  const { points, pointer } = editor();
+  pointer("pointerdown", 100, 370);
+  pointer("pointermove", 102, 372);
+  assert.deepEqual({ ...points[0] }, { x: 82, y: 382 });
+  pointer("pointerup", 120, 400);
+  assert.deepEqual({ ...points[0] }, { x: 100, y: 410 });
+  assert.equal(points.length, 4);
+
+  // Captured pointers can move beyond the edge. Clamp the point after
+  // applying the offset so the whole canvas remains reachable.
+  pointer("pointerdown", 120, 400);
+  pointer("pointerup", 840, -30);
+  assert.deepEqual({ ...points[0] }, { x: 800, y: 0 });
+});

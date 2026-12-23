@@ -268,11 +268,13 @@
       pointsChanged();
     }
 
-    function position(event, rect = canvas.getBoundingClientRect()) {
+    function position(event, rect, offsetX = 0, offsetY = 0) {
       if (!(rect.width > 0 && rect.height > 0)) return null;
+      const x = (event.clientX - rect.left) / rect.width * canvas.width - offsetX;
+      const y = (event.clientY - rect.top) / rect.height * canvas.height - offsetY;
       return {
-        x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * canvas.width,
-        y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)) * canvas.height,
+        x: Math.max(0, Math.min(canvas.width, x)),
+        y: Math.max(0, Math.min(canvas.height, y)),
       };
     }
 
@@ -297,7 +299,12 @@
         points.push(hit);
         pointsChanged();
       }
-      drag = { id: event.pointerId, point: hit, x: event.clientX, y: event.clientY, moved: false };
+      // Preserve the grab offset in canvas coordinates for the whole drag.
+      drag = {
+        id: event.pointerId, point: hit,
+        x: event.clientX, y: event.clientY, moved: false,
+        offsetX: cursor.x - hit.x, offsetY: cursor.y - hit.y,
+      };
       canvas.setPointerCapture(event.pointerId);
     });
 
@@ -305,7 +312,7 @@
       if (drag?.id !== event.pointerId) return;
       // Tapping near a point selects it without snapping it to the fingertip.
       if (!drag.moved && event.clientX === drag.x && event.clientY === drag.y) return;
-      const cursor = position(event);
+      const cursor = position(event, canvas.getBoundingClientRect(), drag.offsetX, drag.offsetY);
       if (!cursor) return;
       drag.moved = true;
       Object.assign(drag.point, cursor);
